@@ -188,12 +188,12 @@ def download_file(
                 raise DownloadError(f"Timeout when downloading {url}")
         except requests.exceptions.ConnectionError:
             raise DownloadError(f"Cannot connect to {hostname}")
-        except requests.exceptions.RequestException as e:
-            raise DownloadError(f"Unknown error when downloading {url}: {e}")
         except requests.exceptions.HTTPError as e:
             raise DownloadError(
                 f"HTTP {e.response.status_code} error when downloading {url}"
             )
+        except requests.exceptions.RequestException as e:
+            raise DownloadError(f"Unknown error when downloading {url}: {e}")
 
 
 def _handle_successful_download(
