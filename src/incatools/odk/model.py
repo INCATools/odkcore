@@ -1304,6 +1304,16 @@ class OntologyProject(JsonSchemaMixin):
                 '--clean-obo "strict drop-untranslatable-axioms"'
             )
 
+        # Disable everything SSSOM-related if no SSSOM sets are defined
+        if self.use_mappings and (
+            self.sssom_mappingset_group is None
+            or len(self.sssom_mappingset_group.products) == 0
+        ):
+            logging.warning(
+                "Dubious configuration: use_mappings is enabled but no SSSOM products defined"
+            )
+            self.use_mappings = False
+
         # Backwards compatibility support for deprecated 'public_release' settings
         if (
             self.public_release == "github_curl"
