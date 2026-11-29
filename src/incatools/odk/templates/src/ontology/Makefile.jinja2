@@ -189,7 +189,8 @@ config_check:
 
 .PHONY: test
 test: odkversion validate_idranges{# -#}
-      {% if project.use_dosdps %} dosdp_validation{% endif %} \
+      {% if project.use_dosdps %} dosdp_validation{% endif -%}
+      {% if project.use_mappings %} validate_mappings{% endif %} \
       reason_test sparql_test robot_reports{# -#}
       {% if project.robot.report.ensure_owl2dl_profile|default(true) %} \
       $(REPORTDIR)/validate_profile_owl2dl_$(ONT).owl.txt{# -#}
@@ -988,16 +989,24 @@ SSSOMPY                = sssom
 .PHONY: all_mappings
 all_mappings: $(MAPPING_FILES)
 
-validate-sssom-%:
+.PHONY: check-sssom-%
+check-sssom-%:
 	tsvalid $(MAPPINGDIR)/$*.sssom.tsv --comment "#"
 	$(MAPPING_TESTER) $(MAPPINGDIR)/$*.sssom.tsv
 
+.PHONY: validate-sssom-%
+validate-sssom-%:
+	sssom-cli --no-stdout $(MAPPINGDIR)/$*.sssom.tsv
+
+.PHONY: validate_mappings
 validate_mappings:
 	$(MAKE_FAST) $(foreach n, $(MAPPINGS), validate-sssom-$(n))
 
+.PHONY: normalize-sssom-%
 normalize-sssom-%:
 	sssom-cli --output $(MAPPINGDIR)/$*.sssom.tsv $(MAPPINGDIR)/$*.sssom.tsv
 
+.PHONY: normalize_mappings
 normalize_mappings:
 	$(MAKE_FAST) $(foreach n, $(MAPPINGS), normalize-sssom-$(n))
 
@@ -2200,6 +2209,16 @@ DOSDP templates
 * update_patterns:		Pull updated patterns listed in dosdp-patterns/external.txt.
 * dosdp-matches-%:		Run the DOSDP matches/query pipeline as configured in your project.
 * dosdp-docs-%:                 Generate the documentation for a given DOSDP pipeline.
+
+{% endif -%}
+{% if project.use_mappings -%}
+SSSOM mappings
+* validate_mappings:	Validate all mapping sets.
+* validate-sssom-%:	Validate a single mapping set.
+* check-sssom-%:	Check a single mapping set. Compared to validation, this may
+			provide more details about why a set is invalid.
+* normalize_mappings:	Ensure all mapping sets are in canonical SSSOM/TSV format.
+* normalize-sssom-%:	Normalize a single mapping set.
 
 {% endif -%}
 Editor utilities:
