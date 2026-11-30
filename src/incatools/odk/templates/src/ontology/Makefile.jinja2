@@ -64,7 +64,7 @@ TEMPLATEDIR               = ../templates
 {% if project.use_dosdps -%}
 PATTERNDIR                = ../patterns
 {% endif -%}
-{% if project.use_mappings -%}
+{% if project.sssom_mappingset_group is not none -%}
 MAPPINGDIR                = ../mappings
 {% endif -%}
 {% if project.bridge_group is not none -%}
