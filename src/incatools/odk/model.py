@@ -774,8 +774,21 @@ class ComponentGroup(ProductGroup):
                 product.base_iris = [project.uribase + "/" + project.id.upper()]
             if product.use_template and product.templates is None:
                 product.templates = [product.filename.split(".")[0] + ".tsv"]
-            elif product.use_mappings and product.mappings is None:
-                product.mappings = [product.filename.split(".")[0] + ".sssom.tsv"]
+            elif product.use_mappings:
+                if project.sssom_mappingset_group is None:
+                    raise Exception(
+                        "The project defines a SSSOM-derived component but has no SSSOM group"
+                    )
+                if product.mappings is None:
+                    product.mappings = [product.filename.split(".")[0] + ".sssom.tsv"]
+                for source in product.mappings:
+                    basename = source.replace(".sssom.tsv", "")
+                    if basename not in [
+                        p.id for p in project.sssom_mappingset_group.products
+                    ]:
+                        raise Exception(
+                            f"Missing source SSSOM set {basename} for component {product.filename}"
+                        )
 
 
 @dataclass_json
