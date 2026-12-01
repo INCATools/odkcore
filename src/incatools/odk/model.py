@@ -782,12 +782,12 @@ class ComponentGroup(ProductGroup):
                 if product.mappings is None:
                     product.mappings = [product.filename.split(".")[0] + ".sssom.tsv"]
                 for source in product.mappings:
-                    basename = source.replace(".sssom.tsv", "")
-                    if basename not in [
-                        p.id for p in project.sssom_mappingset_group.products
+                    if source not in [
+                        p.id + ".sssom.tsv"
+                        for p in project.sssom_mappingset_group.products
                     ]:
                         raise Exception(
-                            f"Missing source SSSOM set {basename} for component {product.filename}"
+                            f"Missing source SSSOM set {source} for component {product.filename}"
                         )
 
 
