@@ -831,14 +831,14 @@ class SSSOMMappingSetGroup(JsonSchemaMixin):
 
     def derive_fields(self, project: OntologyProject) -> None:
         if self.release_mappings:  # All sets are released
-            if not project.use_mappings:
-                raise Exception(
-                    "Cannot release mappings without enabling the SSSOM pipelines"
-                )
             released_products = [p for p in self.products]
         else:  # Only some selected sets are released
             released_products = [p for p in self.products if p.release_mappings]
         if len(released_products) > 0:
+            if not project.use_mappings:
+                raise Exception(
+                    "Cannot release mappings without enabling the SSSOM pipelines"
+                )
             self.released_products = released_products
 
         for product in self.products:
