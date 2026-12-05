@@ -774,8 +774,21 @@ class ComponentGroup(ProductGroup):
                 product.base_iris = [project.uribase + "/" + project.id.upper()]
             if product.use_template and product.templates is None:
                 product.templates = [product.filename.split(".")[0] + ".tsv"]
-            elif product.use_mappings and product.mappings is None:
-                product.mappings = [product.filename.split(".")[0] + ".sssom.tsv"]
+            elif product.use_mappings:
+                if project.sssom_mappingset_group is None:
+                    raise Exception(
+                        "The project defines a SSSOM-derived component but has no SSSOM group"
+                    )
+                if product.mappings is None:
+                    product.mappings = [product.filename.split(".")[0] + ".sssom.tsv"]
+                for source in product.mappings:
+                    if source not in [
+                        p.id + ".sssom.tsv"
+                        for p in project.sssom_mappingset_group.products
+                    ]:
+                        raise Exception(
+                            f"Missing source SSSOM set {source} for component {product.filename}"
+                        )
 
 
 @dataclass_json
@@ -822,6 +835,10 @@ class SSSOMMappingSetGroup(JsonSchemaMixin):
         else:  # Only some selected sets are released
             released_products = [p for p in self.products if p.release_mappings]
         if len(released_products) > 0:
+            if not project.use_mappings:
+                raise Exception(
+                    "Cannot release mappings without enabling the SSSOM pipelines"
+                )
             self.released_products = released_products
 
         for product in self.products:
@@ -1303,6 +1320,16 @@ class OntologyProject(JsonSchemaMixin):
             self.robot.obo_format_options += (
                 '--clean-obo "strict drop-untranslatable-axioms"'
             )
+
+        # Disable everything SSSOM-related if no SSSOM sets are defined
+        if self.use_mappings and (
+            self.sssom_mappingset_group is None
+            or len(self.sssom_mappingset_group.products) == 0
+        ):
+            logging.warning(
+                "Dubious configuration: use_mappings is enabled but no SSSOM products defined"
+            )
+            self.use_mappings = False
 
         # Backwards compatibility support for deprecated 'public_release' settings
         if (
