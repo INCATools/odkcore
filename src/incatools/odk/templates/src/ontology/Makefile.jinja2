@@ -989,12 +989,10 @@ SSSOMPY                = sssom
 .PHONY: all_mappings
 all_mappings: $(MAPPING_FILES)
 
-.PHONY: check-sssom-%
 check-sssom-%:
 	tsvalid $(MAPPINGDIR)/$*.sssom.tsv --comment "#"
 	$(MAPPING_TESTER) $(MAPPINGDIR)/$*.sssom.tsv
 
-.PHONY: validate-sssom-%
 validate-sssom-%:
 	sssom-cli --no-stdout $(MAPPINGDIR)/$*.sssom.tsv
 
@@ -1002,7 +1000,6 @@ validate-sssom-%:
 validate_mappings:
 	$(MAKE_FAST) $(foreach n, $(MAPPINGS), validate-sssom-$(n))
 
-.PHONY: normalize-sssom-%
 normalize-sssom-%:
 	sssom-cli --output $(MAPPINGDIR)/$*.sssom.tsv $(MAPPINGDIR)/$*.sssom.tsv
 
