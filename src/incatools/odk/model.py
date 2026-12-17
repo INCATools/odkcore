@@ -185,7 +185,9 @@ class ComponentProduct(JsonSchemaMixin):
     expected to be the names of SSSOM files in the ``src/mappings``
     directory. If unset while ``use_mappings`` is true, the component
     will be assumed to be derived from a SSSOM file that has the same
-    basename as the component itself.
+    basename as the component itself. In any case, whether explicitly
+    set or inferred from the component's name, the mapping set(s) MUST
+    be declared in the ``sssom_mappingset_group`` section.
     """
 
     base_iris: Optional[List[str]] = None
