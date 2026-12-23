@@ -14,7 +14,7 @@ from incatools.odk.config import load_config
 from incatools.odk.model import OntologyProject, ReportConfig
 from incatools.odk.template import Generator
 
-DEFAULT_CHECKS = ReportConfig().custom_sparql_checks
+DEFAULT_CHECKS: List[str] = ReportConfig().custom_sparql_checks or []
 
 
 class TestReportDefaults(unittest.TestCase):
@@ -35,19 +35,22 @@ class TestReportDefaults(unittest.TestCase):
                 return line.split("=", 1)[1].split()
         self.fail("No SPARQL_VALIDATION_CHECKS in the Makefile")
 
-    def get_sparql_files(self, project: OntologyProject) -> List[str]:
+    def get_installed_checks(self, project: OntologyProject) -> List[str]:
         pack = Generator(project).generate_from_name("_dynamic_sparql")
-        return [line[4:] for line in pack.splitlines() if line.startswith("^^^ ")]
+        prefix = "^^^ src/sparql/"
+        suffix = "-violation.sparql"
+        return [
+            line[len(prefix) : -len(suffix)]
+            for line in pack.splitlines()
+            if line.startswith(prefix) and line.endswith(suffix)
+        ]
 
     def test_no_report_section(self) -> None:
         """Test the default checks when there is no report section."""
 
         project = self.load(None)
         self.assertEqual(DEFAULT_CHECKS, self.get_checks(project))
-        self.assertIn(
-            "src/sparql/dc-properties-violation.sparql",
-            self.get_sparql_files(project),
-        )
+        self.assertCountEqual(DEFAULT_CHECKS, self.get_installed_checks(project))
 
     def test_report_section_without_checks(self) -> None:
         """Test the default checks when the report section does not list any."""
@@ -57,10 +60,7 @@ class TestReportDefaults(unittest.TestCase):
             checks = self.get_checks(project)
             self.assertIn("dc-properties", checks)
             self.assertEqual(DEFAULT_CHECKS, checks)
-            self.assertIn(
-                "src/sparql/dc-properties-violation.sparql",
-                self.get_sparql_files(project),
-            )
+            self.assertCountEqual(DEFAULT_CHECKS, self.get_installed_checks(project))
 
     def test_explicit_checks(self) -> None:
         """Test that an explicit list of checks is used as is."""
@@ -73,6 +73,13 @@ class TestReportDefaults(unittest.TestCase):
             "      - taxon-range\n"
         )
         self.assertEqual(["iri-range", "taxon-range"], self.get_checks(project))
-        files = self.get_sparql_files(project)
-        self.assertIn("src/sparql/taxon-range-violation.sparql", files)
-        self.assertNotIn("src/sparql/dc-properties-violation.sparql", files)
+        self.assertCountEqual(
+            ["iri-range", "taxon-range"], self.get_installed_checks(project)
+        )
+
+    def test_empty_checks(self) -> None:
+        """Test that an explicit empty list of checks is used as is."""
+
+        project = self.load("robot:\n  report:\n    custom_sparql_checks: []\n")
+        self.assertEqual([], self.get_checks(project))
+        self.assertEqual([], self.get_installed_checks(project))
