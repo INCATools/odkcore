@@ -192,7 +192,7 @@ test: odkversion validate_idranges{# -#}
       {% if project.use_dosdps %} dosdp_validation{% endif -%}
       {% if project.use_mappings %} validate_mappings{% endif %} \
       reason_test sparql_test robot_reports{# -#}
-      {% if project.robot.report.ensure_owl2dl_profile|default(true) %} \
+      {% if project.robot.report.ensure_owl2dl_profile %} \
       $(REPORTDIR)/validate_profile_owl2dl_$(ONT).owl.txt{# -#}
       {% endif %}
 	@echo "INFO: Finished running all tests successfully."
@@ -305,19 +305,19 @@ $(EDIT_PREPROCESSED): $(SRC)
 # ROBOT reports
 # ----------------------------------------
 
-OBO_REPORT              ={% for x in project.robot.report.report_on|default(["edit"]) -%}
+OBO_REPORT              ={% for x in project.robot.report.report_on -%}
                          {% if x=="edit" %} $(SRC){% else %} {{ x }}{% endif %}-obo-report{% endfor %}
-{% if project.robot.report.upper_ontology is defined and project.robot.report.upper_ontology -%}
-ALIGNMENT_REPORT        ={% for x in project.robot.report.report_on|default(["edit"]) -%}
+{% if project.robot.report.upper_ontology -%}
+ALIGNMENT_REPORT        ={% for x in project.robot.report.report_on -%}
                          {% if x=="edit" %} $(SRC){% else %} {{ x }}{% endif %}-align-report{% endfor %}
 {% endif -%}
 REPORTS                 = $(OBO_REPORT){# -#}
-                          {% if project.robot.report.upper_ontology is defined and project.robot.report.upper_ontology %} {# -#}
+                          {% if project.robot.report.upper_ontology %} {# -#}
                           $(ALIGNMENT_REPORT){# -#}
                           {% endif %}
 REPORT_FILES            = $(foreach report, $(REPORTS), $(REPORTDIR)/$(report).tsv)
-REPORT_FAIL_ON          = {{ project.robot.report.fail_on|default('None') }}
-REPORT_LABEL            = {% if project.robot.report.use_labels|default(true) %}--labels true{% endif %}
+REPORT_FAIL_ON          = {{ project.robot.report.fail_on }}
+REPORT_LABEL            = {% if project.robot.report.use_labels %}--labels true{% endif %}
 REPORT_PROFILE_OPTS     = {% if project.robot.report.custom_profile %}--profile profile.txt{% endif %}
 
 .PHONY: robot_reports
@@ -339,7 +339,7 @@ $(REPORTDIR)/%-obo-report.tsv: % | $(REPORTDIR)
 	                {% endif -%}
 	                --print 5 --output $@
 
-{% if "edit" in project.robot.report.report_on|default(["edit"]) -%}
+{% if "edit" in project.robot.report.report_on -%}
 {# We need a special rule to ensure the report on the "edit" file is
    actually run on $(SRCMERGED). -#}
 $(REPORTDIR)/$(SRC)-obo-report.tsv: $(SRCMERGED) | $(REPORTDIR)
@@ -357,7 +357,7 @@ $(REPORTDIR)/$(SRC)-obo-report.tsv: $(SRCMERGED) | $(REPORTDIR)
 
 {% endif -%}
 
-{% if project.robot.report.upper_ontology is defined and project.robot.report.upper_ontology -%}
+{% if project.robot.report.upper_ontology -%}
 $(REPORTDIR)/%-align-report.tsv: % | $(REPORTDIR) all_robot_plugins
 	$(ROBOT) odk:check-align --input $< --reasoner $(REASONER) \
 	                         --upper-ontology-iri {{ project.robot.report.upper_ontology }} \
@@ -400,16 +400,15 @@ validate_profile_%: $(REPORTDIR)/validate_profile_owl2dl_%.txt
 # in files whose name is of the form NAME-violation.sparql. Adding the
 # NAME in the list below will enable the corresponding check.
 
-{# FIXME: The default list should be computed in the seeding script, not here. -#}
-SPARQL_VALIDATION_CHECKS ={% for x in project.robot.report.custom_sparql_checks|default(["owldef-self-reference", "iri-range", "label-with-iri", "multiple-replaced_by"]) %} {{ x }}{% endfor %}
+SPARQL_VALIDATION_CHECKS ={% for x in project.robot.report.custom_sparql_checks %} {{ x }}{% endfor %}
 
-sparql_test:{% for x in project.robot.report.sparql_test_on|default(["edit"]) -%}
+sparql_test:{% for x in project.robot.report.sparql_test_on -%}
             {%   if x =="edit" %} $(SRCMERGED){# -#}
             {%   else %} {{ x -}}
             {%   endif -%}
             {% endfor %} | $(REPORTDIR)
 ifneq ($(SPARQL_VALIDATION_CHECKS),)
-{% for x in project.robot.report.sparql_test_on|default(["edit"]) -%}
+{% for x in project.robot.report.sparql_test_on -%}
 {# #}	$(ROBOT) verify --input {% if x=="edit" %}$(SRCMERGED){% else %}{{ x }}{% endif %} \
 	                --queries $(foreach name, $(SPARQL_VALIDATION_CHECKS), $(SPARQLDIR)/$(name)-violation.sparql) \
 	                --output-dir $(REPORTDIR)
@@ -421,7 +420,7 @@ endif
 # (ii) they do not trigger an error, they merely report what they found.
 
 {# FIXME: The default list should be computed in the seeding script, not here. -#}
-SPARQL_EXPORTS ={% for x in project.robot.report.custom_sparql_exports|default(["basic-report", "class-count-by-prefix", "edges", "xrefs", "obsoletes", "synonyms"]) %} {{ x }}{% endfor %}
+SPARQL_EXPORTS ={% for x in project.robot.report.custom_sparql_exports %} {{ x }}{% endfor %}
 
 .PHONY: custom_reports
 custom_reports: $(EDIT_PREPROCESSED) | $(REPORTDIR)

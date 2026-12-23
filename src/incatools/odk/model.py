@@ -1323,6 +1323,10 @@ class OntologyProject(JsonSchemaMixin):
                 '--clean-obo "strict drop-untranslatable-axioms"'
             )
 
+        # A report section gets the default value of every setting it
+        # does not set itself
+        self.robot.report = {**ReportConfig().to_dict(), **self.robot.report}
+
         # Disable everything SSSOM-related if no SSSOM sets are defined
         if self.use_mappings and (
             self.sssom_mappingset_group is None
