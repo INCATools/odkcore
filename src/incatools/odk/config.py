@@ -227,6 +227,7 @@ def update_config_dict(obj: Dict[str, Any]) -> None:
         ("robot_plugins.plugins", "robot.plugins"),
         ("robot_plugins", None),
         ("robot_report", "robot.report"),
+        ("report_fail_on", "robot.report.fail_on"),
         ("catalog_file", None),
     ]
     for old, new in changes:
