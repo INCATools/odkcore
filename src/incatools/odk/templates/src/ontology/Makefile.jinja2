@@ -400,8 +400,7 @@ validate_profile_%: $(REPORTDIR)/validate_profile_owl2dl_%.txt
 # in files whose name is of the form NAME-violation.sparql. Adding the
 # NAME in the list below will enable the corresponding check.
 
-{# FIXME: The default list should be computed in the seeding script, not here. -#}
-SPARQL_VALIDATION_CHECKS ={% for x in project.robot.report.custom_sparql_checks|default(["owldef-self-reference", "iri-range", "label-with-iri", "multiple-replaced_by"]) %} {{ x }}{% endfor %}
+SPARQL_VALIDATION_CHECKS ={% for x in project.robot.report.custom_sparql_checks %} {{ x }}{% endfor %}
 
 sparql_test:{% for x in project.robot.report.sparql_test_on|default(["edit"]) -%}
             {%   if x =="edit" %} $(SRCMERGED){# -#}
