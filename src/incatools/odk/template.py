@@ -386,7 +386,8 @@ class Generator(object):
         else:
             os.environ["ROBOT_JAVA_ARGS"] = ignore_missing_imports
 
-        cmd = f"robot odk:import -i {self.project.id}-edit.{self.project.edit_format} --exclusive true"
+        edit_file = f"{self.project.id}-edit.{self.project.edit_format}"
+        cmd = f"robot odk:import -i {edit_file} --exclusive true"
         if self.project.import_group is not None:
             for name in self.project.import_group.import_names:
                 cmd += f" --add {base}/imports/{name}_import.owl"
@@ -398,10 +399,10 @@ class Generator(object):
             if self.project.import_pattern_ontology:
                 cmd += f" --add {base}/patterns/pattern.owl"
 
-        if self.project.edit_format == "owl":
-            cmd += f" convert -f ofn -o {self.project.id}-edit.owl"
+        if self.project.edit_format == "obo":
+            cmd += f" convert --check false -o {edit_file}"
         else:
-            cmd += f" convert --check false -o {self.project.id}-edit.obo"
+            cmd += f" convert -f ofn -o {edit_file}"
         runcmd(cmd)
 
     def post_update(self, root: str) -> None:
