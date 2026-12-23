@@ -18,7 +18,7 @@ DEFAULT_CHECKS: List[str] = ReportConfig().custom_sparql_checks or []
 
 
 class TestReportDefaults(unittest.TestCase):
-    """Test the default SPARQL checks with and without a report section."""
+    """Test the report defaults with and without a report section."""
 
     def load(self, config: Optional[str]) -> OntologyProject:
         if config is None:
@@ -28,12 +28,26 @@ class TestReportDefaults(unittest.TestCase):
             config_file.write_text("id: test\n" + config)
             return load_config(str(config_file))
 
+    def get_makefile(self, project: OntologyProject) -> str:
+        return Generator(project).generate_from_name("src/ontology/Makefile")
+
+    def get_variable(self, project: OntologyProject, name: str) -> str:
+        for line in self.get_makefile(project).splitlines():
+            if line.startswith(name + " ") or line.startswith(name + "="):
+                return line.split("=", 1)[1].strip()
+        self.fail(f"No {name} in the Makefile")
+
     def get_checks(self, project: OntologyProject) -> List[str]:
-        makefile = Generator(project).generate_from_name("src/ontology/Makefile")
-        for line in makefile.splitlines():
-            if line.startswith("SPARQL_VALIDATION_CHECKS ="):
-                return line.split("=", 1)[1].split()
-        self.fail("No SPARQL_VALIDATION_CHECKS in the Makefile")
+        return self.get_variable(project, "SPARQL_VALIDATION_CHECKS").split()
+
+    def get_report_rules(self, project: OntologyProject) -> List[str]:
+        """Returns the recipes of the two ROBOT report rules."""
+        rules = []
+        for block in self.get_makefile(project).split("\n\n"):
+            if "-obo-report.tsv:" in block and "--fail-on" in block:
+                rules.append(block)
+        self.assertEqual(2, len(rules))
+        return rules
 
     def get_installed_checks(self, project: OntologyProject) -> List[str]:
         pack = Generator(project).generate_from_name("_dynamic_sparql")
@@ -51,6 +65,30 @@ class TestReportDefaults(unittest.TestCase):
         project = self.load(None)
         self.assertEqual(DEFAULT_CHECKS, self.get_checks(project))
         self.assertCountEqual(DEFAULT_CHECKS, self.get_installed_checks(project))
+        self.assertEqual("None", self.get_variable(project, "REPORT_FAIL_ON"))
+        for rule in self.get_report_rules(project):
+            self.assertIn("--base-iri", rule)
+
+    def test_report_section_with_fail_on_only(self) -> None:
+        """Test that a report section only setting fail_on gets all other defaults."""
+
+        project = self.load("robot:\n  report:\n    fail_on: error\n")
+        self.assertEqual("error", self.get_variable(project, "REPORT_FAIL_ON"))
+        self.assertEqual("--labels true", self.get_variable(project, "REPORT_LABEL"))
+        for rule in self.get_report_rules(project):
+            self.assertIn("--base-iri", rule)
+        self.assertIn("dc-properties", self.get_checks(project))
+        self.assertEqual(
+            ReportConfig().custom_sparql_exports,
+            self.get_variable(project, "SPARQL_EXPORTS").split(),
+        )
+
+    def test_no_base_iris(self) -> None:
+        """Test that an explicit use_base_iris: false is honoured."""
+
+        project = self.load("robot:\n  report:\n    use_base_iris: false\n")
+        for rule in self.get_report_rules(project):
+            self.assertNotIn("--base-iri", rule)
 
     def test_report_section_without_checks(self) -> None:
         """Test the default checks when the report section does not list any."""

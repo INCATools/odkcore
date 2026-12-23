@@ -1323,12 +1323,9 @@ class OntologyProject(JsonSchemaMixin):
                 '--clean-obo "strict drop-untranslatable-axioms"'
             )
 
-        # A report section that does not list SPARQL checks gets the
-        # same default list as no report section at all
-        if self.robot.report.get("custom_sparql_checks") is None:
-            self.robot.report["custom_sparql_checks"] = (
-                ReportConfig().custom_sparql_checks
-            )
+        # A report section gets the default value of every setting it
+        # does not set itself
+        self.robot.report = {**ReportConfig().to_dict(), **self.robot.report}
 
         # Disable everything SSSOM-related if no SSSOM sets are defined
         if self.use_mappings and (
