@@ -1,6 +1,6 @@
 [project]
 name = "odk-core"
-version = "0.1.4"
+version = "0.2.0"
 description = "Ontology Development Kit Core"
 license = "BSD-3-Clause"
 authors = [

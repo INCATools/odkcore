@@ -6,7 +6,7 @@ Changes in odk-core 0.1.4 (2026-12-24)
   * Always use GitHub-CLI for public releases to GitHub.
   * Replace `use_base` option by a generic `use_variant` option.
   * Use OFN as the intermediate format more widely.
-  * Add suuport for ORCIDIO import.
+  * Add support for ORCIDIO import.
   * Allow excluding an import module from the merged import module.
   * Allow per-format compression of release artefacts.
   * Add the `apply_patches` helper workflow.
