@@ -83,7 +83,7 @@ workflows = [
     "mkdocs-mermaid2-plugin",
     "mkdocs-table-reader-plugin",
     "semsql",
-    "sssom",
+    "sssom[pansql]",
     "tsvalid",
 ]
 
