@@ -183,6 +183,7 @@ jobs:
           path: src/ontology/classification-diff.md
   post_comment:
     needs: [diff_classification, edit_file]
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@{{ gh.get_latest_release_sha("actions/checkout", "v7") }}
