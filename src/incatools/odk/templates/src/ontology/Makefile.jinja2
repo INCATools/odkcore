@@ -116,11 +116,18 @@ TODAY                    ?= $(shell date +%Y-%m-%d)
 OBODATE                  ?= $(shell date +'%d:%m:%Y %H:%M')
 {% endif -%}
 VERSION                   = $(TODAY)
+PRIOR_VERSION            := $(shell git tag --list 'v*' | sed -n '$$ s/^v//p')
 
 # Commands
 MAKE_FAST                 = $(MAKE) IMP=false PAT=false COMP=false MIR=false
+ifeq ($(PRIOR_VERSION),)
 ANNOTATE_ONTOLOGY_VERSION = annotate --version-iri $(ONTBASE)/releases/$(VERSION)/$@ \
                                      --annotation owl:versionInfo $(VERSION)
+else
+ANNOTATE_ONTOLOGY_VERSION = annotate --version-iri $(ONTBASE)/releases/$(VERSION)/$@ \
+                                     --link-annotation owl:priorVersion $(ONTBASE)/releases/$(PRIOR_VERSION)/$@ \
+                                     --annotation owl:versionInfo $(VERSION)
+endif
 ANNOTATE_CONVERT_FILE     = $(ANNOTATE_ONTOLOGY_VERSION) --ontology-iri $(ONTBASE)/$@ \
                             convert --format {{ project.import_component_format|default('ofn') }} \
                                     --output $@
